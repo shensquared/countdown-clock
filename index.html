@@ -458,18 +458,22 @@
     $('secDisplay').textContent = `${h}:${m}:${s}`;
   }
 
+  function extRemaining(mult) {
+    return remaining + totalSeconds * (mult - 1);
+  }
+
   function displayAll() {
     displayClock('main', remaining);
     updateSecDisplay(remaining);
     extClocks.forEach(c => {
-      if ($(c.chk).checked) displayClock(c.id, Math.ceil(remaining * c.mult));
+      if ($(c.chk).checked) displayClock(c.id, extRemaining(c.mult));
     });
   }
 
   function setAllInitial() {
     setClockInitial('main', remaining);
     updateSecDisplay(remaining);
-    extClocks.forEach(c => setClockInitial(c.id, Math.ceil(remaining * c.mult)));
+    extClocks.forEach(c => setClockInitial(c.id, extRemaining(c.mult)));
   }
 
   function tick() {
@@ -543,7 +547,7 @@
 
     // sync ext clock displays
     active.forEach(c => {
-      const sec = Math.ceil(remaining * c.mult);
+      const sec = extRemaining(c.mult);
       if (running || remaining !== totalSeconds) displayClock(c.id, sec);
       else setClockInitial(c.id, sec);
     });
