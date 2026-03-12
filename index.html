@@ -425,6 +425,7 @@
   let remaining = 0;
   let timer = null;
   let running = false;
+  let endTime = 0;  // wall clock ms when timer should hit 0
 
   function getDurationMin() {
     const sel = $('duration');
@@ -525,15 +526,17 @@
   }
 
   function tick() {
+    remaining = Math.max(0, Math.round((endTime - Date.now()) / 1000));
     if (remaining <= 0) {
+      remaining = 0;
       stop();
       $('timeUp').classList.add('show');
       logEvent("Time's Up");
       try { $('alarm').currentTime = 0; $('alarm').play(); } catch(e) {}
       document.title = "Time's Up!";
+      displayAll();
       return;
     }
-    remaining--;
     displayAll();
     const tMin = Math.ceil(remaining / 60);
     document.title = `${pad(Math.floor(tMin/60))}:${pad(tMin%60)} - Exam`;
@@ -609,6 +612,7 @@
       remaining = totalSeconds;
     }
     logEvent(isResume ? 'Resume' : 'Start');
+    endTime = Date.now() + remaining * 1000;
     displayAll();
     running = true;
     $('secDisplay').classList.add('running');
@@ -617,7 +621,7 @@
     $('btnReset').disabled = false;
     $('duration').disabled = true;
     $('customMin').disabled = true;
-    timer = setInterval(tick, 1000);
+    timer = setInterval(tick, 250);
     $('gear').classList.remove('open');
     $('overlay').classList.remove('show');
   });
