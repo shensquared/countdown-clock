@@ -84,7 +84,7 @@
   .stage:not(.layout-solo) .cell.show{outline-color:#0f3460}
 
   .ext-label{
-    font-size:clamp(1rem,2vw,1.8rem);font-weight:800;color:#8be9fd;
+    font-size:clamp(1.8rem,4vw,3.5rem);font-weight:800;color:#8be9fd;
     margin-bottom:clamp(.3rem,.8vh,.8rem);letter-spacing:.05em;
   }
 
@@ -114,8 +114,14 @@
 
   /* ===== FLIP CLOCK ===== */
   .clock{display:flex;align-items:center;perspective:800px}
-  .separator{font-weight:700;color:#8be9fd;animation:blink 1s step-end infinite}
+  .separator{font-weight:700;color:#8be9fd}
+  .cell.active .separator{animation:blink 1s step-end infinite}
   @keyframes blink{50%{opacity:.3}}
+
+  /* inactive cell: dimmed */
+  .cell:not(.active) .clock{opacity:.35}
+  .cell:not(.active) .ext-label{opacity:.35}
+  .cell:not(.active) .seconds-display{opacity:.35}
 
   /* -- solo sizing (5% margin) -- */
   .stage.layout-solo .clock{gap:min(2vw,3vh)}
@@ -262,21 +268,13 @@
     <div class="controls">
       <label for="duration">Duration:</label>
       <select id="duration">
-        <option value="5">5 minutes</option>
-        <option value="10">10 minutes</option>
-        <option value="15">15 minutes</option>
-        <option value="20">20 minutes</option>
-        <option value="30">30 minutes</option>
-        <option value="45">45 minutes</option>
-        <option value="50">50 minutes</option>
-        <option value="60" selected>1 hour</option>
-        <option value="75">1 hour 15 min</option>
-        <option value="80">1 hour 20 min</option>
-        <option value="90">1 hour 30 min</option>
+        <option value="60">1 hour</option>
+        <option value="90" selected>1.5 hours</option>
         <option value="120">2 hours</option>
-        <option value="150">2 hours 30 min</option>
         <option value="180">3 hours</option>
+        <option value="custom">Custom</option>
       </select>
+      <input type="number" id="customMin" min="1" max="600" placeholder="min" style="display:none;width:5rem;background:#16213e;color:#e0e0e0;border:1px solid #0f3460;border-radius:8px;padding:.6rem .8rem;font-size:clamp(.9rem,1.5vw,1.2rem);outline:none;font-family:inherit">
       <button class="btn-start" id="btnStart">Start</button>
       <button class="btn-pause" id="btnPause" disabled>Pause</button>
       <button class="btn-reset" id="btnReset" disabled>Reset</button>
@@ -395,6 +393,14 @@
   let timer = null;
   let running = false;
 
+  function getDurationMin() {
+    const sel = $('duration');
+    if (sel.value === 'custom') {
+      return parseInt($('customMin').value) || 60;
+    }
+    return parseInt(sel.value);
+  }
+
   const extClocks = [
     { id: '15x', chk: 'chk15x', cell: 'cell15x', mult: 1.5 },
     { id: '2x',  chk: 'chk2x',  cell: 'cell2x',  mult: 2 },
@@ -462,18 +468,27 @@
     return remaining + totalSeconds * (mult - 1);
   }
 
+  function updateActiveStates() {
+    $('cellMain').classList.toggle('active', running && remaining > 0);
+    extClocks.forEach(c => {
+      $(c.cell).classList.toggle('active', running && extRemaining(c.mult) > 0);
+    });
+  }
+
   function displayAll() {
     displayClock('main', remaining);
     updateSecDisplay(remaining);
     extClocks.forEach(c => {
       if ($(c.chk).checked) displayClock(c.id, extRemaining(c.mult));
     });
+    updateActiveStates();
   }
 
   function setAllInitial() {
     setClockInitial('main', remaining);
     updateSecDisplay(remaining);
     extClocks.forEach(c => setClockInitial(c.id, extRemaining(c.mult)));
+    updateActiveStates();
   }
 
   function tick() {
@@ -557,7 +572,7 @@
     $('timeUp').classList.remove('show');
     const isResume = remaining > 0 && remaining < totalSeconds;
     if (!running && (remaining === 0 || remaining === totalSeconds)) {
-      totalSeconds = parseInt($('duration').value) * 60;
+      totalSeconds = getDurationMin() * 60;
       remaining = totalSeconds;
     }
     logEvent(isResume ? 'Resume' : 'Start');
@@ -568,6 +583,7 @@
     $('btnPause').disabled = false;
     $('btnReset').disabled = false;
     $('duration').disabled = true;
+    $('customMin').disabled = true;
     timer = setInterval(tick, 1000);
     $('gear').classList.remove('open');
     $('overlay').classList.remove('show');
@@ -578,18 +594,31 @@
   $('btnReset').addEventListener('click', () => {
     logEvent('Reset');
     stop();
-    totalSeconds = parseInt($('duration').value) * 60;
+    totalSeconds = getDurationMin() * 60;
     remaining = totalSeconds;
     setAllInitial();
     $('timeUp').classList.remove('show');
     $('btnStart').textContent = 'Start';
     $('btnReset').disabled = true;
     $('duration').disabled = false;
+    $('customMin').disabled = false;
     document.title = 'Exam Countdown';
   });
 
   $('duration').addEventListener('change', () => {
-    totalSeconds = parseInt($('duration').value) * 60;
+    const isCustom = $('duration').value === 'custom';
+    $('customMin').style.display = isCustom ? '' : 'none';
+    if (!isCustom) {
+      totalSeconds = getDurationMin() * 60;
+      remaining = totalSeconds;
+      setAllInitial();
+    } else {
+      $('customMin').focus();
+    }
+  });
+
+  $('customMin').addEventListener('input', () => {
+    totalSeconds = getDurationMin() * 60;
     remaining = totalSeconds;
     setAllInitial();
   });
@@ -619,7 +648,7 @@
   });
 
   // init
-  totalSeconds = parseInt($('duration').value) * 60;
+  totalSeconds = getDurationMin() * 60;
   remaining = totalSeconds;
   setAllInitial();
 </script>
