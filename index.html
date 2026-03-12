@@ -40,6 +40,11 @@
     display:flex;gap:1rem;align-items:center;
     flex-wrap:wrap;justify-content:center;
   }
+  .controls-row{
+    display:flex;gap:1.5rem;align-items:center;justify-content:center;flex-wrap:wrap;
+  }
+  .controls-row label{display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.95rem}
+  .controls-row input[type=checkbox]{accent-color:#8be9fd;width:16px;height:16px}
   .log{
     max-height:40vh;overflow-y:auto;width:100%;
     font-size:.85rem;color:#999;font-family:'SF Mono',Monaco,monospace;
@@ -61,30 +66,131 @@
   .btn-reset:hover{background:#ff6e6e}
   button:active{transform:scale(.95)}
 
-  /* flip clock */
-  .clock{display:flex;align-items:center;gap:clamp(.8rem,2vw,2rem);perspective:800px}
-  .separator{font-size:clamp(4rem,12vw,10rem);font-weight:700;color:#8be9fd;padding-bottom:1rem;animation:blink 1s step-end infinite}
+  /* ===== STAGE GRID ===== */
+  .stage{
+    display:grid;width:100vw;height:100vh;position:fixed;inset:0;
+    grid-template-columns:1fr;grid-template-rows:1fr;
+  }
+
+  /* cell */
+  .cell{
+    display:none;flex-direction:column;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  .cell.show{display:flex}
+
+  /* grid dividers */
+  .cell{outline:1px solid transparent}
+  .stage:not(.layout-solo) .cell.show{outline-color:#0f3460}
+
+  .ext-label{
+    font-size:clamp(1rem,2vw,1.8rem);font-weight:800;color:#8be9fd;
+    margin-bottom:clamp(.3rem,.8vh,.8rem);letter-spacing:.05em;
+  }
+
+  /* ---- layout: solo ---- */
+  .stage.layout-solo{grid-template:"main" 1fr / 1fr}
+  .stage.layout-solo #cellMain{grid-area:main}
+
+  /* ---- layout: split (left main, right stacked) ---- */
+  .stage.layout-split{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr;grid-template-areas:"main r1" "main r2" "main r3"}
+  .stage.layout-split #cellMain{grid-area:main}
+  .stage.layout-split #cell15x{grid-area:r1}
+  .stage.layout-split #cell2x{grid-area:r2}
+  .stage.layout-split #cell25x{grid-area:r3}
+  /* if only 1 ext visible, span all right rows */
+  .stage.layout-split .cell.show:nth-child(2):last-of-type{grid-row:1/-1}
+
+  /* ---- layout: quad ---- */
+  .stage.layout-quad{grid-template:
+    "main r1" 1fr
+    "r2 r3" 1fr
+    / 1fr 1fr;
+  }
+  .stage.layout-quad #cellMain{grid-area:main}
+  .stage.layout-quad #cell15x{grid-area:r1}
+  .stage.layout-quad #cell2x{grid-area:r2}
+  .stage.layout-quad #cell25x{grid-area:r3}
+
+  /* ===== FLIP CLOCK ===== */
+  .clock{display:flex;align-items:center;perspective:800px}
+  .separator{font-weight:700;color:#8be9fd;animation:blink 1s step-end infinite}
   @keyframes blink{50%{opacity:.3}}
 
-  .flip-unit{
-    position:relative;
-    width:clamp(120px,28vw,320px);
-    height:clamp(150px,35vw,400px);
+  /* -- solo sizing (5% margin) -- */
+  .stage.layout-solo .clock{gap:min(2vw,3vh)}
+  .stage.layout-solo .separator{font-size:min(14vw,18vh);padding-bottom:min(1vw,1.5vh)}
+  .stage.layout-solo .flip-unit{
+    width:min(36vw,60vh);
+    height:min(45vw,75vh);
   }
-  .flip-unit .label{
-    position:absolute;bottom:clamp(-1.5rem,-3vw,-2.5rem);left:0;right:0;text-align:center;
-    font-size:clamp(.6rem,1.2vw,1rem);letter-spacing:.15em;text-transform:uppercase;color:#666;
+  .stage.layout-solo .flip-unit span{
+    font-size:min(18vw,30vh);
+    line-height:min(45vw,75vh);
+  }
+  .stage.layout-solo .flip-unit .label{
+    bottom:min(-2vw,-2.5vh);
+    font-size:min(1.2vw,1.5vh);
   }
 
-  /* all digit spans */
+  /* -- split: main cell (left half, 15% margin) -- */
+  .stage.layout-split #cellMain .clock{gap:min(1.5vw,2vh)}
+  .stage.layout-split #cellMain .separator{font-size:min(7vw,14vh);padding-bottom:min(.8vw,1vh)}
+  .stage.layout-split #cellMain .flip-unit{
+    width:min(14vw,42vh);
+    height:min(17.5vw,52.5vh);
+  }
+  .stage.layout-split #cellMain .flip-unit span{
+    font-size:min(7vw,21vh);
+    line-height:min(17.5vw,52.5vh);
+  }
+  .stage.layout-split #cellMain .flip-unit .label{
+    bottom:min(-1.5vw,-2vh);
+    font-size:min(1vw,1.2vh);
+  }
+
+  /* -- split: ext cells (right half) -- */
+  .stage.layout-split .ext-cell .clock{gap:min(1vw,1.5vh)}
+  .stage.layout-split .ext-cell .separator{font-size:min(5vw,8vh);padding-bottom:min(.5vw,.8vh)}
+  .stage.layout-split .ext-cell .flip-unit{
+    width:min(14vw,18vh);
+    height:min(17.5vw,22.5vh);
+  }
+  .stage.layout-split .ext-cell .flip-unit span{
+    font-size:min(7vw,9vh);
+    line-height:min(17.5vw,22.5vh);
+  }
+  .stage.layout-split .ext-cell .flip-unit .label{
+    bottom:min(-1vw,-1.2vh);
+    font-size:min(.7vw,.8vh);
+  }
+
+  /* -- quad: all cells same size (15% margin per quadrant) -- */
+  .stage.layout-quad .clock{gap:min(1vw,1.2vh)}
+  .stage.layout-quad .separator{font-size:min(5vw,8vh);padding-bottom:min(.4vw,.6vh)}
+  .stage.layout-quad .flip-unit{
+    width:min(15vw,25vh);
+    height:min(18.75vw,31vh);
+  }
+  .stage.layout-quad .flip-unit span{
+    font-size:min(7.5vw,12.5vh);
+    line-height:min(18.75vw,31vh);
+  }
+  .stage.layout-quad .flip-unit .label{
+    bottom:min(-1vw,-1.2vh);
+    font-size:min(.7vw,.9vh);
+  }
+
+  /* shared flip-unit styles */
+  .flip-unit{position:relative}
+  .flip-unit .label{
+    position:absolute;left:0;right:0;text-align:center;
+    letter-spacing:.15em;text-transform:uppercase;color:#666;
+  }
   .flip-unit span{
     font-weight:700;color:#f8f8f2;
     font-variant-numeric:tabular-nums;
-    font-size:clamp(5rem,14vw,16rem);
-    line-height:clamp(150px,35vw,400px);
   }
-
-  /* card faces */
   .flip-unit .top,
   .flip-unit .bottom{
     position:absolute;left:0;right:0;height:50%;overflow:hidden;
@@ -92,16 +198,14 @@
     display:flex;align-items:center;justify-content:center;
   }
   .flip-unit .top{
-    top:0;border-radius:clamp(8px,1.5vw,16px) clamp(8px,1.5vw,16px) 0 0;
+    top:0;border-radius:clamp(6px,.8vw,16px) clamp(6px,.8vw,16px) 0 0;
     border-bottom:2px solid #0d1b33;z-index:1;
   }
   .flip-unit .bottom{
-    bottom:0;border-radius:0 0 clamp(8px,1.5vw,16px) clamp(8px,1.5vw,16px);z-index:1;
+    bottom:0;border-radius:0 0 clamp(6px,.8vw,16px) clamp(6px,.8vw,16px);z-index:1;
   }
   .flip-unit .top span{position:absolute;top:0}
   .flip-unit .bottom span{position:absolute;bottom:0}
-
-  /* flip animation cards */
   .flip-unit .flip-top,
   .flip-unit .flip-bottom{
     position:absolute;left:0;right:0;height:50%;overflow:hidden;
@@ -110,33 +214,38 @@
     z-index:2;backface-visibility:hidden;
   }
   .flip-unit .flip-top{
-    top:0;border-radius:clamp(8px,1.5vw,16px) clamp(8px,1.5vw,16px) 0 0;
+    top:0;border-radius:clamp(6px,.8vw,16px) clamp(6px,.8vw,16px) 0 0;
     border-bottom:2px solid #0d1b33;transform-origin:bottom center;
   }
   .flip-unit .flip-top span{position:absolute;top:0}
   .flip-unit .flip-bottom{
-    bottom:0;border-radius:0 0 clamp(8px,1.5vw,16px) clamp(8px,1.5vw,16px);
+    bottom:0;border-radius:0 0 clamp(6px,.8vw,16px) clamp(6px,.8vw,16px);
     transform-origin:top center;transform:rotateX(90deg);
   }
   .flip-unit .flip-bottom span{position:absolute;bottom:0}
-
-  /* animation */
   .flip-unit.flipping .flip-top{animation:flip-down-top .3s ease-in forwards}
   .flip-unit.flipping .flip-bottom{animation:flip-down-bottom .3s ease-out .3s forwards}
   @keyframes flip-down-top{0%{transform:rotateX(0)}100%{transform:rotateX(-90deg)}}
   @keyframes flip-down-bottom{0%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
-
-  /* glow on card */
   .flip-unit .top,.flip-unit .bottom,
   .flip-unit .flip-top,.flip-unit .flip-bottom{
     box-shadow:0 6px 30px rgba(0,0,0,.5);
   }
 
+  /* seconds display */
+  .seconds-display{
+    margin-top:clamp(.5rem,1.5vh,1.2rem);
+    font-size:clamp(1rem,2vw,1.8rem);
+    font-variant-numeric:tabular-nums;
+    color:#555;font-weight:300;letter-spacing:.1em;
+  }
+  .seconds-display.running{color:#8be9fd}
 
   /* time-up */
   .time-up{
-    display:none;font-size:clamp(1.8rem,5vw,3.5rem);font-weight:700;color:#ff5555;
-    letter-spacing:.1em;margin-top:clamp(1rem,3vh,2rem);animation:pulse 1s ease-in-out infinite alternate;
+    display:none;position:fixed;bottom:5vh;left:0;right:0;text-align:center;z-index:3;
+    font-size:clamp(1.8rem,5vw,3.5rem);font-weight:700;color:#ff5555;
+    letter-spacing:.1em;animation:pulse 1s ease-in-out infinite alternate;
   }
   .time-up.show{display:block}
   @keyframes pulse{0%{opacity:.6;transform:scale(1)}100%{opacity:1;transform:scale(1.05)}}
@@ -172,25 +281,102 @@
       <button class="btn-pause" id="btnPause" disabled>Pause</button>
       <button class="btn-reset" id="btnReset" disabled>Reset</button>
     </div>
+    <div class="controls-row">
+      <label><input type="checkbox" id="chk15x"> 1.5X</label>
+      <label><input type="checkbox" id="chk2x"> 2X</label>
+      <label><input type="checkbox" id="chk25x"> 2.5X</label>
+    </div>
     <div class="log" id="log"></div>
   </div>
 </div>
 
-<div class="clock">
-  <div class="flip-unit" id="hours">
-    <div class="top"><span>00</span></div>
-    <div class="bottom"><span>00</span></div>
-    <div class="flip-top"><span>00</span></div>
-    <div class="flip-bottom"><span>00</span></div>
-    <div class="label">Hours</div>
+<div class="stage layout-solo" id="stage">
+  <!-- Main clock: top-left in quad -->
+  <div class="cell show" id="cellMain">
+    <div class="clock">
+      <div class="flip-unit" id="hours">
+        <div class="top"><span>00</span></div>
+        <div class="bottom"><span>00</span></div>
+        <div class="flip-top"><span>00</span></div>
+        <div class="flip-bottom"><span>00</span></div>
+        <div class="label">Hours</div>
+      </div>
+      <div class="separator">:</div>
+      <div class="flip-unit" id="minutes">
+        <div class="top"><span>00</span></div>
+        <div class="bottom"><span>00</span></div>
+        <div class="flip-top"><span>00</span></div>
+        <div class="flip-bottom"><span>00</span></div>
+        <div class="label">Minutes</div>
+      </div>
+    </div>
+    <div class="seconds-display" id="secDisplay">00:00:00</div>
   </div>
-  <div class="separator">:</div>
-  <div class="flip-unit" id="minutes">
-    <div class="top"><span>00</span></div>
-    <div class="bottom"><span>00</span></div>
-    <div class="flip-top"><span>00</span></div>
-    <div class="flip-bottom"><span>00</span></div>
-    <div class="label">Minutes</div>
+
+  <!-- 1.5X clock: top-right in quad -->
+  <div class="cell ext-cell" id="cell15x">
+    <div class="ext-label">1.5X</div>
+    <div class="clock">
+      <div class="flip-unit" id="hours15x">
+        <div class="top"><span>00</span></div>
+        <div class="bottom"><span>00</span></div>
+        <div class="flip-top"><span>00</span></div>
+        <div class="flip-bottom"><span>00</span></div>
+        <div class="label">Hours</div>
+      </div>
+      <div class="separator">:</div>
+      <div class="flip-unit" id="minutes15x">
+        <div class="top"><span>00</span></div>
+        <div class="bottom"><span>00</span></div>
+        <div class="flip-top"><span>00</span></div>
+        <div class="flip-bottom"><span>00</span></div>
+        <div class="label">Minutes</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2X clock: bottom-left in quad -->
+  <div class="cell ext-cell" id="cell2x">
+    <div class="ext-label">2X</div>
+    <div class="clock">
+      <div class="flip-unit" id="hours2x">
+        <div class="top"><span>00</span></div>
+        <div class="bottom"><span>00</span></div>
+        <div class="flip-top"><span>00</span></div>
+        <div class="flip-bottom"><span>00</span></div>
+        <div class="label">Hours</div>
+      </div>
+      <div class="separator">:</div>
+      <div class="flip-unit" id="minutes2x">
+        <div class="top"><span>00</span></div>
+        <div class="bottom"><span>00</span></div>
+        <div class="flip-top"><span>00</span></div>
+        <div class="flip-bottom"><span>00</span></div>
+        <div class="label">Minutes</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2.5X clock: bottom-right in quad -->
+  <div class="cell ext-cell" id="cell25x">
+    <div class="ext-label">2.5X</div>
+    <div class="clock">
+      <div class="flip-unit" id="hours25x">
+        <div class="top"><span>00</span></div>
+        <div class="bottom"><span>00</span></div>
+        <div class="flip-top"><span>00</span></div>
+        <div class="flip-bottom"><span>00</span></div>
+        <div class="label">Hours</div>
+      </div>
+      <div class="separator">:</div>
+      <div class="flip-unit" id="minutes25x">
+        <div class="top"><span>00</span></div>
+        <div class="bottom"><span>00</span></div>
+        <div class="flip-top"><span>00</span></div>
+        <div class="flip-bottom"><span>00</span></div>
+        <div class="label">Minutes</div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -209,6 +395,12 @@
   let timer = null;
   let running = false;
 
+  const extClocks = [
+    { id: '15x', chk: 'chk15x', cell: 'cell15x', mult: 1.5 },
+    { id: '2x',  chk: 'chk2x',  cell: 'cell2x',  mult: 2 },
+    { id: '25x', chk: 'chk25x', cell: 'cell25x', mult: 2.5 },
+  ];
+
   function logEvent(label) {
     const now = new Date();
     const ts = now.toLocaleTimeString('en-US', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -217,44 +409,67 @@
     $('log').prepend(div);
   }
 
-  const units = { hours: '00', minutes: '00' };
+  // clock state
+  const clockState = { main: {hours:'00',minutes:'00'} };
+  extClocks.forEach(c => clockState[c.id] = {hours:'00',minutes:'00'});
 
-  function flipTo(unitId, newVal) {
+  function flipTo(clockId, unitId, newVal) {
     const val = pad(newVal);
-    if (units[unitId] === val) return;
-    const el = $(unitId);
-    const oldVal = units[unitId];
-    units[unitId] = val;
-
-    el.querySelector('.top span').textContent = oldVal;
+    const state = clockState[clockId];
+    if (state[unitId] === val) return;
+    const suffix = clockId === 'main' ? '' : clockId;
+    const el = $(unitId + suffix);
+    const oldVal = state[unitId];
+    state[unitId] = val;
+    el.querySelector('.top span').textContent = val;
     el.querySelector('.bottom span').textContent = val;
     el.querySelector('.flip-top span').textContent = oldVal;
     el.querySelector('.flip-bottom span').textContent = val;
-
     el.classList.remove('flipping');
     void el.offsetWidth;
     el.classList.add('flipping');
   }
 
-  function display(sec) {
+  function displayClock(clockId, sec) {
     const totalMin = Math.ceil(sec / 60);
-    const h = Math.floor(totalMin / 60);
-    const m = totalMin % 60;
-    flipTo('hours', h);
-    flipTo('minutes', m);
+    flipTo(clockId, 'hours', Math.floor(totalMin / 60));
+    flipTo(clockId, 'minutes', totalMin % 60);
   }
 
-  function setInitial(sec) {
+  function setClockInitial(clockId, sec) {
     const totalMin = Math.ceil(sec / 60);
     const h = pad(Math.floor(totalMin / 60));
     const m = pad(totalMin % 60);
-    ['hours','minutes'].forEach((id, i) => {
+    const suffix = clockId === 'main' ? '' : clockId;
+    const state = clockState[clockId];
+    ['hours','minutes'].forEach((uid, i) => {
       const v = [h, m][i];
-      units[id] = v;
-      const el = $(id);
+      state[uid] = v;
+      const el = $(uid + suffix);
       el.querySelectorAll('span').forEach(sp => sp.textContent = v);
       el.classList.remove('flipping');
     });
+  }
+
+  function updateSecDisplay(sec) {
+    const h = pad(Math.floor(sec / 3600));
+    const m = pad(Math.floor((sec % 3600) / 60));
+    const s = pad(sec % 60);
+    $('secDisplay').textContent = `${h}:${m}:${s}`;
+  }
+
+  function displayAll() {
+    displayClock('main', remaining);
+    updateSecDisplay(remaining);
+    extClocks.forEach(c => {
+      if ($(c.chk).checked) displayClock(c.id, Math.ceil(remaining * c.mult));
+    });
+  }
+
+  function setAllInitial() {
+    setClockInitial('main', remaining);
+    updateSecDisplay(remaining);
+    extClocks.forEach(c => setClockInitial(c.id, Math.ceil(remaining * c.mult)));
   }
 
   function tick() {
@@ -267,8 +482,7 @@
       return;
     }
     remaining--;
-    display(remaining);
-
+    displayAll();
     const tMin = Math.ceil(remaining / 60);
     document.title = `${pad(Math.floor(tMin/60))}:${pad(tMin%60)} - Exam`;
   }
@@ -280,6 +494,59 @@
     $('btnStart').disabled = false;
     $('btnPause').disabled = true;
     $('btnStart').textContent = remaining > 0 && remaining < totalSeconds ? 'Resume' : 'Start';
+    $('secDisplay').classList.remove('running');
+  }
+
+  // layout management
+  function updateLayout() {
+    const active = extClocks.filter(c => $(c.chk).checked);
+    const count = active.length;
+
+    // show/hide cells
+    extClocks.forEach(c => $(c.cell).classList.toggle('show', $(c.chk).checked));
+
+    // set layout class
+    const stage = $('stage');
+    stage.classList.remove('layout-solo', 'layout-split', 'layout-quad');
+    if (count === 0) {
+      stage.classList.add('layout-solo');
+    } else if (count === 3) {
+      stage.classList.add('layout-quad');
+    } else {
+      stage.classList.add('layout-split');
+    }
+
+    // for split layout, assign visible ext cells to right rows dynamically
+    if (count > 0 && count < 3) {
+      const areas = count === 1
+        ? `"main r" / 1fr 1fr`
+        : `"main r1" "main r2" / 1fr 1fr`;
+      stage.style.gridTemplate = areas;
+
+      // assign grid areas to visible ext cells
+      const visibleExt = active.map(c => $(c.cell));
+      if (count === 1) {
+        visibleExt[0].style.gridArea = 'r';
+      } else {
+        visibleExt[0].style.gridArea = 'r1';
+        visibleExt[1].style.gridArea = 'r2';
+      }
+      // clear hidden cells' grid area
+      extClocks.filter(c => !$(c.chk).checked).forEach(c => $(c.cell).style.gridArea = '');
+      $('cellMain').style.gridArea = 'main';
+    } else {
+      // solo or quad — clear inline styles
+      stage.style.gridTemplate = '';
+      $('cellMain').style.gridArea = '';
+      extClocks.forEach(c => $(c.cell).style.gridArea = '');
+    }
+
+    // sync ext clock displays
+    active.forEach(c => {
+      const sec = Math.ceil(remaining * c.mult);
+      if (running || remaining !== totalSeconds) displayClock(c.id, sec);
+      else setClockInitial(c.id, sec);
+    });
   }
 
   $('btnStart').addEventListener('click', () => {
@@ -290,14 +557,16 @@
       remaining = totalSeconds;
     }
     logEvent(isResume ? 'Resume' : 'Start');
-    display(remaining);
-
+    displayAll();
     running = true;
+    $('secDisplay').classList.add('running');
     $('btnStart').disabled = true;
     $('btnPause').disabled = false;
     $('btnReset').disabled = false;
     $('duration').disabled = true;
     timer = setInterval(tick, 1000);
+    $('gear').classList.remove('open');
+    $('overlay').classList.remove('show');
   });
 
   $('btnPause').addEventListener('click', () => { logEvent('Pause'); stop(); });
@@ -307,8 +576,7 @@
     stop();
     totalSeconds = parseInt($('duration').value) * 60;
     remaining = totalSeconds;
-    setInitial(remaining);
-
+    setAllInitial();
     $('timeUp').classList.remove('show');
     $('btnStart').textContent = 'Start';
     $('btnReset').disabled = true;
@@ -319,8 +587,12 @@
   $('duration').addEventListener('change', () => {
     totalSeconds = parseInt($('duration').value) * 60;
     remaining = totalSeconds;
-    setInitial(remaining);
+    setAllInitial();
+  });
 
+  // ext clock toggles
+  extClocks.forEach(c => {
+    $(c.chk).addEventListener('change', updateLayout);
   });
 
   // gear toggle
@@ -328,7 +600,6 @@
     $('gear').classList.toggle('open');
     $('overlay').classList.toggle('show');
   });
-  // close overlay when clicking backdrop
   $('overlay').addEventListener('click', (e) => {
     if (e.target === $('overlay')) {
       $('gear').classList.remove('open');
@@ -343,10 +614,10 @@
     }
   });
 
-  // init display
+  // init
   totalSeconds = parseInt($('duration').value) * 60;
   remaining = totalSeconds;
-  setInitial(remaining);
+  setAllInitial();
 </script>
 </body>
 </html>
