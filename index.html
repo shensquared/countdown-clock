@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exam Countdown</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:#1a1a2e;font-family:'Helvetica Neue',Arial,sans-serif;color:#e0e0e0;
+    overflow:hidden;
+  }
+
+  /* gear toggle */
+  .gear{
+    position:fixed;top:1.2rem;right:1.2rem;z-index:10;
+    background:none;border:none;cursor:pointer;padding:.4rem;
+    color:#555;transition:color .2s,transform .3s;
+  }
+  .gear:hover{color:#8be9fd}
+  .gear.open{transform:rotate(90deg);color:#8be9fd}
+  .gear svg{width:28px;height:28px;fill:currentColor}
+
+  /* overlay */
+  .overlay{
+    display:none;position:fixed;inset:0;z-index:5;
+    background:rgba(0,0,0,.7);backdrop-filter:blur(6px);
+    align-items:center;justify-content:center;
+  }
+  .overlay.show{display:flex}
+  .panel{
+    background:#16213e;padding:2rem 2.5rem;border-radius:16px;
+    box-shadow:0 8px 40px rgba(0,0,0,.6);
+    display:flex;flex-direction:column;align-items:center;gap:1.5rem;
+    max-height:80vh;
+  }
+  .controls{
+    display:flex;gap:1rem;align-items:center;
+    flex-wrap:wrap;justify-content:center;
+  }
+  .log{
+    max-height:40vh;overflow-y:auto;width:100%;
+    font-size:.85rem;color:#999;font-family:'SF Mono',Monaco,monospace;
+  }
+  .log:empty::before{content:'No events yet';color:#555}
+  .log div{padding:.25rem 0;border-bottom:1px solid #0d1b33}
+  .log .evt-label{color:#8be9fd;margin-right:.5rem}
+  select,button{
+    font-size:clamp(.9rem,1.5vw,1.2rem);padding:.6rem 1.4rem;border:none;border-radius:8px;cursor:pointer;
+    transition:all .2s;font-family:inherit;
+  }
+  select{background:#16213e;color:#e0e0e0;border:1px solid #0f3460;outline:none;appearance:auto}
+  select:focus{border-color:#8be9fd}
+  .btn-start{background:#50fa7b;color:#1a1a2e;font-weight:600}
+  .btn-start:hover{background:#69ff94}
+  .btn-pause{background:#ffb86c;color:#1a1a2e;font-weight:600}
+  .btn-pause:hover{background:#ffc98a}
+  .btn-reset{background:#ff5555;color:#fff;font-weight:600}
+  .btn-reset:hover{background:#ff6e6e}
+  button:active{transform:scale(.95)}
+
+  /* flip clock */
+  .clock{display:flex;align-items:center;gap:clamp(.8rem,2vw,2rem);perspective:800px}
+  .separator{font-size:clamp(4rem,12vw,10rem);font-weight:700;color:#8be9fd;padding-bottom:1rem;animation:blink 1s step-end infinite}
+  @keyframes blink{50%{opacity:.3}}
+
+  .flip-unit{
+    position:relative;
+    width:clamp(120px,28vw,320px);
+    height:clamp(150px,35vw,400px);
+  }
+  .flip-unit .label{
+    position:absolute;bottom:clamp(-1.5rem,-3vw,-2.5rem);left:0;right:0;text-align:center;
+    font-size:clamp(.6rem,1.2vw,1rem);letter-spacing:.15em;text-transform:uppercase;color:#666;
+  }
+
+  /* all digit spans */
+  .flip-unit span{
+    font-weight:700;color:#f8f8f2;
+    font-variant-numeric:tabular-nums;
+    font-size:clamp(5rem,14vw,16rem);
+    line-height:clamp(150px,35vw,400px);
+  }
+
+  /* card faces */
+  .flip-unit .top,
+  .flip-unit .bottom{
+    position:absolute;left:0;right:0;height:50%;overflow:hidden;
+    background:#16213e;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .flip-unit .top{
+    top:0;border-radius:clamp(8px,1.5vw,16px) clamp(8px,1.5vw,16px) 0 0;
+    border-bottom:2px solid #0d1b33;z-index:1;
+  }
+  .flip-unit .bottom{
+    bottom:0;border-radius:0 0 clamp(8px,1.5vw,16px) clamp(8px,1.5vw,16px);z-index:1;
+  }
+  .flip-unit .top span{position:absolute;top:0}
+  .flip-unit .bottom span{position:absolute;bottom:0}
+
+  /* flip animation cards */
+  .flip-unit .flip-top,
+  .flip-unit .flip-bottom{
+    position:absolute;left:0;right:0;height:50%;overflow:hidden;
+    background:#16213e;
+    display:flex;align-items:center;justify-content:center;
+    z-index:2;backface-visibility:hidden;
+  }
+  .flip-unit .flip-top{
+    top:0;border-radius:clamp(8px,1.5vw,16px) clamp(8px,1.5vw,16px) 0 0;
+    border-bottom:2px solid #0d1b33;transform-origin:bottom center;
+  }
+  .flip-unit .flip-top span{position:absolute;top:0}
+  .flip-unit .flip-bottom{
+    bottom:0;border-radius:0 0 clamp(8px,1.5vw,16px) clamp(8px,1.5vw,16px);
+    transform-origin:top center;transform:rotateX(90deg);
+  }
+  .flip-unit .flip-bottom span{position:absolute;bottom:0}
+
+  /* animation */
+  .flip-unit.flipping .flip-top{animation:flip-down-top .3s ease-in forwards}
+  .flip-unit.flipping .flip-bottom{animation:flip-down-bottom .3s ease-out .3s forwards}
+  @keyframes flip-down-top{0%{transform:rotateX(0)}100%{transform:rotateX(-90deg)}}
+  @keyframes flip-down-bottom{0%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+
+  /* glow on card */
+  .flip-unit .top,.flip-unit .bottom,
+  .flip-unit .flip-top,.flip-unit .flip-bottom{
+    box-shadow:0 6px 30px rgba(0,0,0,.5);
+  }
+
+
+  /* time-up */
+  .time-up{
+    display:none;font-size:clamp(1.8rem,5vw,3.5rem);font-weight:700;color:#ff5555;
+    letter-spacing:.1em;margin-top:clamp(1rem,3vh,2rem);animation:pulse 1s ease-in-out infinite alternate;
+  }
+  .time-up.show{display:block}
+  @keyframes pulse{0%{opacity:.6;transform:scale(1)}100%{opacity:1;transform:scale(1.05)}}
+</style>
+</head>
+<body>
+
+<button class="gear" id="gear" aria-label="Settings">
+  <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96a7.04 7.04 0 00-1.62-.94l-.36-2.54a.48.48 0 00-.48-.41h-3.84a.48.48 0 00-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 00-.59.22L2.74 8.87a.48.48 0 00.12.61l2.03 1.58c-.04.31-.06.63-.06.94 0 .31.02.63.06.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.26.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.03-1.58zM12 15.6A3.6 3.6 0 1112 8.4a3.6 3.6 0 010 7.2z"/></svg>
+</button>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <div class="controls">
+      <label for="duration">Duration:</label>
+      <select id="duration">
+        <option value="5">5 minutes</option>
+        <option value="10">10 minutes</option>
+        <option value="15">15 minutes</option>
+        <option value="20">20 minutes</option>
+        <option value="30">30 minutes</option>
+        <option value="45">45 minutes</option>
+        <option value="50">50 minutes</option>
+        <option value="60" selected>1 hour</option>
+        <option value="75">1 hour 15 min</option>
+        <option value="80">1 hour 20 min</option>
+        <option value="90">1 hour 30 min</option>
+        <option value="120">2 hours</option>
+        <option value="150">2 hours 30 min</option>
+        <option value="180">3 hours</option>
+      </select>
+      <button class="btn-start" id="btnStart">Start</button>
+      <button class="btn-pause" id="btnPause" disabled>Pause</button>
+      <button class="btn-reset" id="btnReset" disabled>Reset</button>
+    </div>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<div class="clock">
+  <div class="flip-unit" id="hours">
+    <div class="top"><span>00</span></div>
+    <div class="bottom"><span>00</span></div>
+    <div class="flip-top"><span>00</span></div>
+    <div class="flip-bottom"><span>00</span></div>
+    <div class="label">Hours</div>
+  </div>
+  <div class="separator">:</div>
+  <div class="flip-unit" id="minutes">
+    <div class="top"><span>00</span></div>
+    <div class="bottom"><span>00</span></div>
+    <div class="flip-top"><span>00</span></div>
+    <div class="flip-bottom"><span>00</span></div>
+    <div class="label">Minutes</div>
+  </div>
+</div>
+
+<div class="time-up" id="timeUp">Time's Up!</div>
+
+<audio id="alarm" preload="auto">
+  <source src="data:audio/wav;base64,UklGRlwGAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YTgGAAAAAAEA//8BAAAA//8BAP////8BAAEA/v8CAAEA/f8DAAAA/v8CAAEA/v8BAP//AQAAAP//AQABAP7/AgAAAP//AQAAAP//AQD//wEAAQD+/wIA///+/wQAAQD7/wUA///+/wMA/v8AAAIA/v8BAAAA//8BAP//AQAAAP//AQABAP7/AgD//wAAAgD9/wMA//8AAAEA//8AAAEA//8AAAEA/v8CAAEA/f8EAAEA+/8FAP//AAD//wEAAQD+/wEAAAD//wIA/v///wMA/v8AAAEA//8AAAEA//8BAAAA/v8CAAEA/f8CAAEA//8AAAEA/v8CAAAA/v8CAAEA/v8BAP//AQABAP7/AQAAAAABAAAAAQAAAP//AQD//wIA/v8BAAAA//8BAAEA/v8BAAEAAAD//wEAAAAAAAAAAAABAP//AQAAAP//AgD+/wEAAQD//wAAAAD//wIA//8AAAEA/v8CAAEA/v8BAP//AQAAAAABAAEA/v8BAP//AQACAP3/AgD//wAAAgD+/wEAAAAAAAABAP//AQAAAP//AgD+/wIA//8AAAEA//8BAAAAAAABAAAAAAAAAAAAAAAAAP//AQABAP//AAABAP//AQAAAP//AQAAAP//AQABAP7/AgD//wAAAgD//wAAAgABAPoABgD+/wIA//8AAAEA//8BAAAAAAABAAEA/////wEAAQD//wAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAP//AQABAP//AAABAP//AAABAP//AQAAAP//AQAAAP//AQABAP//AAABAP7/AgAAAP//AQD//wEAAQD//wAAAgD+/wIA//8AAAEAAAABAP//AQAAAP//AgD//wAAAQD//wEAAAAAAAAAAAABAAAA//8BAP//AQABAP//AAABAP//AQAAAP//AQABAP//AAABAP//AAABAP//AAACAP7/AgAAAP7/AwD//wAAAQD+/wIAAQD+/wIA//8BAAAA//8BAAAAAAAAAQAAAP//AQAAAP//AQAAAAAAAAABAP//AAABAAAAAAD//wIA//8AAAEA//8BAAAA//8BAAEA//8AAAEA//8BAAAAAAAAAQD//wEAAAAAAAABAAAA//8BAP//AQAAAAAAAAABAP//AAABAP//AQABAP7/AgAAAP//AAABAAAAAAAAAQD//wEAAAAAAAAAAAABAAAA//8BAAAAAAAAAQD//wEAAAD//wEAAAAAAAAAAAABAAAA//8BAAAAAAAAAAEAAAD//wEAAAAAAAAAAAABAAAA//8BAP//AQAAAP//AQAAAAABAAEA/v8BAP//AQABAP//AAABAP//AAABAP//AAABAAAAAAAAAQD//wEAAAAAAAAAAAAAAAAAAAABAP//AQAAAAAAAAABAP//AAABAAAAAAD//wEAAQD//wAAAAAAAgD//wAAAQD//wAAAgD+/wIAAAD//wIA/v8BAAEA//8AAAEA//8BAAAA//8BAAAAAQAAAP//AQD//wEAAQD//wAAAQD//wEAAAD//wEAAAAAAAEAAAD//wIA/v8CAAEA/v8BAAEA/v8BAAAAAAEAAAD//wIA/v8BAAEA/v8CAAEA/v8BAAEA/v8CAAEA/v8BAAEA//8AAAEA//8BAAEA//8AAAEA//8BAAEA//8AAAEA//8BAAAA//8BAAAAAAABAAEA/v8CAAAA/v8BAAAA//8BAP//AQABAP//AAABAP//AQAAAP//AQAAAAABAAEA/v8BAAAA//8BAAAA//8BAP//AAACAP//AAABAP//AAABAP//AAACAP//AAABAP//AAACAP//AAABAP//AQAAAP//AQABAP//AAABAP//AAABAAAAAAAAAQD//wEAAQD+/wIA//8BAAAA//8BAAEA//8BAAAA//8BAAAA//8BAAAA//8BAAAA//8BAAAA//8BAAEA//8AAAAAAAIAAP8AAAEA//8BAAAA//8BAAAA//8BAAAA" type="audio/wav">
+</audio>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+
+  let totalSeconds = 0;
+  let remaining = 0;
+  let timer = null;
+  let running = false;
+
+  function logEvent(label) {
+    const now = new Date();
+    const ts = now.toLocaleTimeString('en-US', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const div = document.createElement('div');
+    div.innerHTML = `<span class="evt-label">${label}</span>${ts}`;
+    $('log').prepend(div);
+  }
+
+  const units = { hours: '00', minutes: '00' };
+
+  function flipTo(unitId, newVal) {
+    const val = pad(newVal);
+    if (units[unitId] === val) return;
+    const el = $(unitId);
+    const oldVal = units[unitId];
+    units[unitId] = val;
+
+    el.querySelector('.top span').textContent = oldVal;
+    el.querySelector('.bottom span').textContent = val;
+    el.querySelector('.flip-top span').textContent = oldVal;
+    el.querySelector('.flip-bottom span').textContent = val;
+
+    el.classList.remove('flipping');
+    void el.offsetWidth;
+    el.classList.add('flipping');
+  }
+
+  function display(sec) {
+    const totalMin = Math.ceil(sec / 60);
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    flipTo('hours', h);
+    flipTo('minutes', m);
+  }
+
+  function setInitial(sec) {
+    const totalMin = Math.ceil(sec / 60);
+    const h = pad(Math.floor(totalMin / 60));
+    const m = pad(totalMin % 60);
+    ['hours','minutes'].forEach((id, i) => {
+      const v = [h, m][i];
+      units[id] = v;
+      const el = $(id);
+      el.querySelectorAll('span').forEach(sp => sp.textContent = v);
+      el.classList.remove('flipping');
+    });
+  }
+
+  function tick() {
+    if (remaining <= 0) {
+      stop();
+      $('timeUp').classList.add('show');
+      logEvent("Time's Up");
+      try { $('alarm').currentTime = 0; $('alarm').play(); } catch(e) {}
+      document.title = "Time's Up!";
+      return;
+    }
+    remaining--;
+    display(remaining);
+
+    const tMin = Math.ceil(remaining / 60);
+    document.title = `${pad(Math.floor(tMin/60))}:${pad(tMin%60)} - Exam`;
+  }
+
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    running = false;
+    $('btnStart').disabled = false;
+    $('btnPause').disabled = true;
+    $('btnStart').textContent = remaining > 0 && remaining < totalSeconds ? 'Resume' : 'Start';
+  }
+
+  $('btnStart').addEventListener('click', () => {
+    $('timeUp').classList.remove('show');
+    const isResume = remaining > 0 && remaining < totalSeconds;
+    if (!running && (remaining === 0 || remaining === totalSeconds)) {
+      totalSeconds = parseInt($('duration').value) * 60;
+      remaining = totalSeconds;
+    }
+    logEvent(isResume ? 'Resume' : 'Start');
+    display(remaining);
+
+    running = true;
+    $('btnStart').disabled = true;
+    $('btnPause').disabled = false;
+    $('btnReset').disabled = false;
+    $('duration').disabled = true;
+    timer = setInterval(tick, 1000);
+  });
+
+  $('btnPause').addEventListener('click', () => { logEvent('Pause'); stop(); });
+
+  $('btnReset').addEventListener('click', () => {
+    logEvent('Reset');
+    stop();
+    totalSeconds = parseInt($('duration').value) * 60;
+    remaining = totalSeconds;
+    setInitial(remaining);
+
+    $('timeUp').classList.remove('show');
+    $('btnStart').textContent = 'Start';
+    $('btnReset').disabled = true;
+    $('duration').disabled = false;
+    document.title = 'Exam Countdown';
+  });
+
+  $('duration').addEventListener('change', () => {
+    totalSeconds = parseInt($('duration').value) * 60;
+    remaining = totalSeconds;
+    setInitial(remaining);
+
+  });
+
+  // gear toggle
+  $('gear').addEventListener('click', () => {
+    $('gear').classList.toggle('open');
+    $('overlay').classList.toggle('show');
+  });
+  // close overlay when clicking backdrop
+  $('overlay').addEventListener('click', (e) => {
+    if (e.target === $('overlay')) {
+      $('gear').classList.remove('open');
+      $('overlay').classList.remove('show');
+    }
+  });
+
+  // warn before closing tab
+  window.addEventListener('beforeunload', (e) => {
+    if (running || (remaining > 0 && remaining < totalSeconds)) {
+      e.preventDefault();
+    }
+  });
+
+  // init display
+  totalSeconds = parseInt($('duration').value) * 60;
+  remaining = totalSeconds;
+  setInitial(remaining);
+</script>
+</body>
+</html>
