@@ -247,6 +247,32 @@
   }
   .seconds-display.running{color:#8be9fd}
 
+  /* lucky cat overlay */
+  .lucky-cat-overlay{
+    position:fixed;inset:0;z-index:20;
+    background:rgba(26,26,46,.55);
+    backdrop-filter:blur(3px);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:opacity .5s;
+    flex-direction:column;gap:1.5rem;
+  }
+  .lucky-cat-overlay.hidden{opacity:0;pointer-events:none}
+  .lucky-cat-emoji{
+    width:min(40vw,40vh);
+    animation:wobble 1.5s ease-in-out infinite;
+  }
+  .lucky-cat-emoji img{width:100%;height:auto;display:block}
+  .lucky-cat-hint{
+    font-size:clamp(1rem,2.5vw,1.6rem);
+    color:#8be9fd;letter-spacing:.1em;
+    animation:pulse 2s ease-in-out infinite;
+  }
+  @keyframes wobble{
+    0%,100%{transform:rotate(0deg)}
+    25%{transform:rotate(-5deg)}
+    75%{transform:rotate(5deg)}
+  }
+
   /* time-up */
   .time-up{
     display:none;position:fixed;bottom:5vh;left:0;right:0;text-align:center;z-index:3;
@@ -286,6 +312,13 @@
     </div>
     <div class="log" id="log"></div>
   </div>
+</div>
+
+<!-- Lucky Cat Overlay -->
+<div class="lucky-cat-overlay" id="luckyCat">
+  <div class="lucky-cat-emoji"><img src="cat.png" alt="Lucky Cat"></div>
+  <div class="lucky-cat-hint">click cat to start</div>
+  <div class="lucky-cat-hint lucky-cat-config" style="opacity:.6;font-size:clamp(.8rem,1.8vw,1.2rem);position:fixed;top:1.5rem;right:1.5rem">click ⚙️ to configure</div>
 </div>
 
 <div class="stage layout-solo" id="stage">
@@ -645,6 +678,24 @@
     if (running || (remaining > 0 && remaining < totalSeconds)) {
       e.preventDefault();
     }
+  });
+
+  // lucky cat — config link opens settings
+  document.querySelector('.lucky-cat-config').addEventListener('click', (e) => {
+    e.stopPropagation();
+    $('luckyCat').classList.add('hidden');
+    setTimeout(() => {
+      $('luckyCat').style.display = 'none';
+      $('gear').classList.add('open');
+      $('overlay').classList.add('show');
+    }, 500);
+  });
+
+  // lucky cat click — start default timer
+  $('luckyCat').addEventListener('click', () => {
+    $('luckyCat').classList.add('hidden');
+    setTimeout(() => $('luckyCat').style.display = 'none', 500);
+    $('btnStart').click();
   });
 
   // init
